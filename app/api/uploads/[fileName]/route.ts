@@ -7,10 +7,13 @@ type Context = { params: Promise<{ fileName: string }> };
 export async function GET(request: Request, { params }: Context) {
   const { fileName } = await params;
   const path = `/api/uploads/${fileName}`;
-  const [image, proof] = await Promise.all([
-    db().itemImage.findFirst({ where: { path }, select: { item: { select: { id: true, userId: true, status: true } } } }),
-    db().exchangeDelivery.findFirst({ where: { buktiPengirimanPath: path }, select: { exchangeRequest: { select: { requesterId: true, ownerId: true } } } }),
-  ]);
+  const isImageFile = /\.(jpg|png|webp)$/.test(fileName);
+  const image = isImageFile
+    ? await db().itemImage.findFirst({ where: { path }, select: { item: { select: { id: true, userId: true, status: true } } } })
+    : null;
+  const proof = isImageFile
+    ? null
+    : await db().exchangeDelivery.findFirst({ where: { buktiPengirimanPath: path }, select: { exchangeRequest: { select: { requesterId: true, ownerId: true } } } });
   if (!image && !proof) return NextResponse.json({ error: "Berkas tidak ditemukan." }, { status: 404 });
   let privateImage = false;
   if (image && image.item.status !== "TERSEDIA") {

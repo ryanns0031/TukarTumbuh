@@ -3,8 +3,7 @@ import type { Prisma } from "@/app/generated/prisma/client";
 import { db } from "@/lib/prisma";
 import { currentUser } from "@/lib/auth";
 import { itemSchema } from "@/lib/validation";
-import { saveUpload } from "@/lib/uploads";
-import { deleteUpload } from "@/lib/uploads";
+import { deleteUpload, saveUpload, UploadStorageError } from "@/lib/uploads";
 import { nearbyDistricts } from "@/lib/services/region-graph";
 import { categoryTree, categoryDescendantIds } from "@/lib/services/category-tree";
 import { suggestValueTier } from "@/lib/services/value-matching";
@@ -44,7 +43,7 @@ export async function GET(request: Request) {
     and.push({ kecamatan: { equals: district, mode: "insensitive" } });
   }
   const where: Prisma.ItemWhereInput = { status: "TERSEDIA", ...(and.length ? { AND: and } : {}) };
-  const include: Prisma.ItemInclude = { images: true, category: true, user: { select: { id: true, nama: true } } };
+  const include: Prisma.ItemInclude = { images: { take: 1, orderBy: { id: "asc" } }, category: true, user: { select: { id: true, nama: true } } };
   const orderBy: Prisma.ItemOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "desc" }];
   if (districtId) {
     const rows: Array<{ item: Prisma.ItemGetPayload<{ include: typeof include }>; distance: number }> = [];
@@ -105,9 +104,12 @@ export async function POST(request: Request) {
   } catch (error) {
     await Promise.all(paths.map((path) => deleteUpload(path).catch(() => undefined)));
     const message = error instanceof Error ? error.message : "";
-    if (message.includes("Ukuran berkas") || message.includes("Tipe berkas") || message.includes("Penyimpanan berkas")) {
+    if (error instanceof UploadStorageError) {
+      return NextResponse.json({ error: message }, { status: 503 });
+    }
+    if (message.includes("Ukuran berkas") || message.includes("Tipe berkas")) {
       return NextResponse.json({ error: message }, { status: 422 });
     }
-    return NextResponse.json({ error: "Barang atau foto gagal disimpan. Periksa koneksi database, ruang penyimpanan, dan coba lagi." }, { status: 503 });
+    return NextResponse.json({ error: "Data barang gagal dicatat ke database. Periksa koneksi database dan coba lagi." }, { status: 503 });
   }
 }

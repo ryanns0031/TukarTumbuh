@@ -16,7 +16,7 @@ Barang yang masih dapat digunakan kerap dibuang ketika pemiliknya sudah tidak me
 - PostgreSQL di Neon; Prisma ORM 7 dengan Neon driver adapter.
 - JWT HS256 melalui `jose`, cookie `httpOnly`/`sameSite=strict`, bcryptjs 12 putaran, dan validasi Zod.
 - Login email/kata sandi aplikasi dan login Google melalui Firebase Authentication; ID token Firebase diverifikasi di server sebelum cookie sesi TUKARTUMBUH dibuat.
-- Penyimpanan upload memakai object storage S3-compatible jika kredensial dikonfigurasi, atau penyimpanan lokal privat untuk pengembangan. Nama berkas UUID, pemeriksaan MIME/signature, dan batas 10 MB.
+- Penyimpanan upload memakai Vercel Blob privat atau object storage S3-compatible; penyimpanan lokal hanya untuk pengembangan. Nama berkas UUID, pemeriksaan MIME/signature, dan batas 10 MB.
 - Grafik statistik dibangun dari batang CSS. Tidak ada pustaka grafik.
 
 ## Menjalankan aplikasi
@@ -29,7 +29,7 @@ Barang yang masih dapat digunakan kerap dibuang ketika pemiliknya sudah tidak me
 6. Isi variabel `NEXT_PUBLIC_FIREBASE_*` di `.env` dari konfigurasi aplikasi Firebase Web.
 7. Aktifkan provider Google di Firebase Console > Authentication > Sign-in method dan tambahkan `localhost` ke Authorized domains.
 8. Untuk mengirim tautan pemulihan kata sandi di luar pengembangan, isi `RESEND_API_KEY` dan `EMAIL_FROM` dengan pengirim yang domainnya sudah diverifikasi. Tanpa email, aplikasi pengembangan menampilkan tautan lokal sementara.
-9. Untuk deployment multi-instance/serverless, isi `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, dan `AWS_BUCKET_NAME` dengan object storage S3-compatible. Jika dikosongkan, berkas disimpan privat di folder `storage/uploads` dan cocok untuk pengembangan atau server persisten tunggal.
+9. Untuk deployment Vercel, buka proyek di Vercel > **Storage** > **Create Database** > **Blob**, pilih akses **Private**, lalu hubungkan store ke proyek dan lingkungan deployment. Vercel akan menyediakan `BLOB_READ_WRITE_TOKEN`; SDK `@vercel/blob` memakai store itu untuk menyimpan dan membaca foto privat. Setelah menghubungkan store, lakukan redeploy. Alternatifnya, isi `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, dan `AWS_BUCKET_NAME` untuk object storage S3-compatible. Tanpa storage cloud, penyimpanan lokal hanya berjalan untuk pengembangan.
 10. Buat client dan terapkan seluruh migrasi yang belum dijalankan: `npm run db:generate`, lalu `npm run db:migrate`.
 11. Isi data contoh: `npm run db:seed`.
 12. Jalankan aplikasi: `npm run dev`, lalu buka `http://localhost:3000`.
@@ -77,7 +77,7 @@ Halaman memakai bahasa Indonesia. API berada di `app/api/**/route.ts`. Pengajuan
 
 Domisili publik dibatasi ke kecamatan. Alamat pengiriman tersimpan pada detail pertukaran dan endpoint detail hanya mengembalikannya kepada kedua peserta pengajuan. Foto barang tersedia untuk listing aktif; bukti pengiriman disajikan lewat endpoint yang memeriksa peserta pertukaran. Tidak ada harga barang, saldo, pembayaran, integrasi ekspedisi, atau kurir platform. Ongkir hanyalah catatan kesepakatan yang dibayar pengguna di luar website.
 
-Unggahan lokal disimpan privat di `storage/uploads`, bukan folder publik. Endpoint `/api/uploads/[fileName]` mengizinkan foto hanya untuk barang aktif dan bukti hanya bagi peserta pertukaran. Untuk serverless atau beberapa instance, gunakan bucket privat S3-compatible melalui variabel `AWS_*` di `.env`; endpoint aplikasi tetap mengatur akses berkas.
+Unggahan lokal disimpan privat di `storage/uploads`, bukan folder publik. Endpoint `/api/uploads/[fileName]` mengizinkan foto hanya untuk barang aktif dan bukti hanya bagi peserta pertukaran. Untuk Vercel, gunakan Blob Store berakses privat melalui `BLOB_READ_WRITE_TOKEN`; alternatif serverless adalah bucket privat S3-compatible melalui variabel `AWS_*`. Endpoint aplikasi tetap mengatur akses berkas.
 
 ## Pengujian dan efisiensi
 
@@ -87,5 +87,3 @@ Unggahan lokal disimpan privat di `storage/uploads`, bukan folder publik. Endpoi
 - Ukur BFS beberapa ukuran graf: `npx tsx scripts/benchmark-graph.ts`; catat hasil lingkungan aktual di `docs/hasil-pengujian.md`.
 
 Rincian pengujian dan benchmark aktual ada di `docs/hasil-pengujian.md`. Migrasi dan seed perlu dijalankan terhadap database Neon yang dikonfigurasi di lingkungan Anda.
-#   T u k a r T u m b u h  
- 

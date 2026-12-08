@@ -24,7 +24,7 @@ function HomeItemCard({ item }: { item: Item }) {
 
 export function HomeItems() {
   const [items, setItems] = useState<Item[]>([]);
-  useEffect(() => { fetch("/api/items").then((response) => response.json()).then((data) => setItems(data.items ?? [])).catch(() => setItems([])); }, []);
+  useEffect(() => { fetch("/api/items?limit=15").then((response) => response.json()).then((data) => setItems(data.items ?? [])).catch(() => setItems([])); }, []);
   const recommendations = items.slice(9, 15);
   return <div className="home-shop-layout">
     <aside className="home-shop-sidebar" aria-label="Jelajahi kategori">
