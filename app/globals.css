@@ -95,10 +95,6 @@ img { display: block; max-width: 100%; }
 .bar-label { color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .auth-wrap { min-height: 70vh; display: grid; grid-template-columns: 1fr minmax(330px, 470px); align-items: center; gap: 6vw; width: min(1080px, 92vw); margin: auto; padding: 38px 0; }
 .auth-note { display: grid; gap: 22px; }
-.google-button { width: 100%; justify-content: center; gap: 10px; }
-.google-mark { font: 700 1.1rem Arial, sans-serif; color: #4285f4; }
-.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .78rem; }
-.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); }
 table { border-collapse: collapse; width: 100%; text-align: left; background: var(--surface); }
 th, td { padding: 13px 15px; border-bottom: 1px solid var(--line); vertical-align: middle; }
