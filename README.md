@@ -87,3 +87,5 @@ Unggahan lokal disimpan privat di `storage/uploads`, bukan folder publik. Endpoi
 - Ukur BFS beberapa ukuran graf: `npx tsx scripts/benchmark-graph.ts`; catat hasil lingkungan aktual di `docs/hasil-pengujian.md`.
 
 Rincian pengujian dan benchmark aktual ada di `docs/hasil-pengujian.md`. Migrasi dan seed perlu dijalankan terhadap database Neon yang dikonfigurasi di lingkungan Anda.
+#   T u k a r T u m b u h  
+ 
