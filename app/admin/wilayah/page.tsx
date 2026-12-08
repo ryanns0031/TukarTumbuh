@@ -1,0 +1,2 @@
+import { AdminNav, AdminRegions } from "@/components/admin-workspace";
+export default function AdminRegionsPage() { return <div className="container section"><div className="page-heading"><span className="eyebrow">Admin · Data wilayah</span><h1 style={{ fontSize: "clamp(2.5rem,6vw,4.7rem)" }}>Kedekatan lingkungan.</h1><p>Atur koneksi antar kecamatan agar pencarian dekat dan jalur COD mengikuti data komunitas.</p></div><AdminNav /><AdminRegions /></div>; }

@@ -1,0 +1,2 @@
+import { AddItemForm } from "@/components/workspace-items";
+export default function AddItemPage() { return <div className="container section"><div className="page-heading"><span className="eyebrow">Barang baru untuk ditukar</span><h1 style={{ fontSize: "clamp(2.6rem,6vw,5rem)" }}>Ceritakan barang Anda.</h1><p>Barang langsung tayang di katalog dan siap menerima penawaran barter.</p></div><AddItemForm /></div>; }

@@ -1,0 +1,2 @@
+import { ImpactDashboard } from "@/components/workspace-profile";
+export default function ImpactPage() { return <div className="container section"><div className="page-heading"><span className="eyebrow">Statistik dampak pribadi</span><h1 style={{ fontSize: "clamp(2.6rem,6vw,5rem)" }}>Manfaat yang terus hidup.</h1><p>Jumlah barang yang berhasil dipakai kembali melalui pertukaran Anda.</p></div><ImpactDashboard /></div>; }

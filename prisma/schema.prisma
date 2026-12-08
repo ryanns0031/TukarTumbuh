@@ -1,0 +1,368 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum KondisiItem {
+  BARU
+  SEPERTI_BARU
+  BAIK
+  CUKUP_LAYAK
+}
+
+enum StatusItem {
+  MENUNGGU_MODERASI
+  TERSEDIA
+  DALAM_PROSES
+  BERHASIL_DITUKAR
+  DITOLAK
+  DINONAKTIFKAN
+}
+
+enum StatusPengajuan {
+  MENUNGGU
+  DITERIMA
+  DITOLAK
+  NEGOSIASI
+  DIJADWALKAN
+  DALAM_PENGIRIMAN
+  MENUNGGU_KONFIRMASI
+  SELESAI
+  DIBATALKAN
+}
+
+enum MetodePertukaran {
+  COD
+  PENGIRIMAN
+}
+
+enum TipeTarget {
+  USER
+  ITEM
+}
+
+enum StatusLaporan {
+  MENUNGGU
+  DITINDAKLANJUTI
+  SELESAI
+  DITOLAK
+}
+
+enum JenisNotifikasi {
+  PENGAJUAN_MASUK
+  PERUBAHAN_STATUS
+  PESAN_BARU
+}
+
+enum TingkatWilayah {
+  PROVINSI
+  KOTA_KABUPATEN
+  KECAMATAN
+  KELURAHAN
+}
+
+model User {
+  id               String                 @id @default(cuid())
+  nama             String
+  email            String                 @unique
+  passwordHash     String
+  role             Role                   @default(USER)
+  aktif            Boolean                @default(true)
+  authVersion      Int                    @default(0)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  profile          UserProfile?
+  items            Item[]
+  requestsSent     ExchangeRequest[]      @relation("Requester")
+  requestsReceived ExchangeRequest[]      @relation("Owner")
+  messages         Message[]
+  confirmations    ExchangeConfirmation[]
+  reviewsGiven     Review[]               @relation("Reviewer")
+  reviewsReceived  Review[]               @relation("Reviewee")
+  reports          Report[]               @relation("Reporter")
+  notifications    Notification[]
+  adminLogs        AdminLog[]
+  sessionActions   SessionAction[]
+  passwordResetTokens PasswordResetToken[]
+  wishlists        Wishlist[]
+
+  @@index([role, aktif])
+  @@index([createdAt])
+}
+
+model UserProfile {
+  userId      String  @id
+  provinsi    String
+  kota        String
+  kecamatan   String
+  kelurahan   String
+  nomorKontak String?
+  kecamatanId String?
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wilayahKecamatan Region? @relation("ProfileKecamatan", fields: [kecamatanId], references: [id], onDelete: SetNull)
+
+  @@index([provinsi, kota, kecamatan])
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  parentId String?
+  nama     String
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  items    Item[]
+
+  @@unique([parentId, nama])
+  @@index([parentId])
+}
+
+model Region {
+  id                 String          @id @default(cuid())
+  nama               String
+  tingkat            TingkatWilayah
+  parentId           String?
+  parent             Region?         @relation("RegionTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children           Region[]        @relation("RegionTree")
+  kecamatanEdgesFrom KecamatanEdge[] @relation("EdgeFrom")
+  kecamatanEdgesTo   KecamatanEdge[] @relation("EdgeTo")
+  profilesAtKecamatan UserProfile[] @relation("ProfileKecamatan")
+  itemsAtKecamatan    Item[]         @relation("ItemKecamatan")
+
+  @@unique([parentId, nama, tingkat])
+  @@index([parentId, tingkat])
+}
+
+model KecamatanEdge {
+  id     String @id @default(cuid())
+  fromId String
+  toId   String
+  from   Region @relation("EdgeFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to     Region @relation("EdgeTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([fromId])
+}
+
+model Item {
+  id               String            @id @default(cuid())
+  userId           String
+  categoryId       String
+  nama             String
+  deskripsi        String
+  kondisi          KondisiItem
+  nilaiGuna        Int               @default(2)
+  status           StatusItem        @default(MENUNGGU_MODERASI)
+  kecamatan        String
+  provinsi         String?
+  kota             String?
+  kecamatanId      String?
+  barangDiinginkan String
+  alasanPenolakan  String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category         Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  wilayahKecamatan Region?           @relation("ItemKecamatan", fields: [kecamatanId], references: [id], onDelete: SetNull)
+  images           ItemImage[]
+  targetedBy       ExchangeRequest[]
+  offeredIn        ExchangeDetail[]
+  wishlistedBy     Wishlist[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, kondisi, status])
+  @@index([kecamatan, status])
+  @@index([userId, status])
+}
+
+model ItemImage {
+  id     String @id @default(cuid())
+  itemId String
+  path   String
+  item   Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+}
+
+model ExchangeRequest {
+  id            String                 @id @default(cuid())
+  requesterId   String
+  ownerId       String
+  targetItemId  String
+  status        StatusPengajuan        @default(MENUNGGU)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  requester     User                   @relation("Requester", fields: [requesterId], references: [id], onDelete: Restrict)
+  owner         User                   @relation("Owner", fields: [ownerId], references: [id], onDelete: Restrict)
+  targetItem    Item                   @relation(fields: [targetItemId], references: [id], onDelete: Restrict)
+  details       ExchangeDetail[]
+  messages      Message[]
+  delivery      ExchangeDelivery?
+  confirmations ExchangeConfirmation[]
+  reviews       Review[]
+
+  @@index([requesterId, status, createdAt])
+  @@index([ownerId, status, createdAt])
+  @@index([targetItemId, status])
+}
+
+model ExchangeDetail {
+  id                String          @id @default(cuid())
+  exchangeRequestId String
+  offeredItemId     String
+  catatan           String?
+  exchangeRequest   ExchangeRequest @relation(fields: [exchangeRequestId], references: [id], onDelete: Cascade)
+  offeredItem       Item            @relation(fields: [offeredItemId], references: [id], onDelete: Restrict)
+
+  @@unique([exchangeRequestId, offeredItemId])
+  @@index([offeredItemId])
+}
+
+model Message {
+  id                String          @id @default(cuid())
+  exchangeRequestId String
+  senderId          String
+  isi               String
+  createdAt         DateTime        @default(now())
+  exchangeRequest   ExchangeRequest @relation(fields: [exchangeRequestId], references: [id], onDelete: Cascade)
+  sender            User            @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([exchangeRequestId, createdAt])
+}
+
+model ExchangeDelivery {
+  id                  String            @id @default(cuid())
+  exchangeRequestId   String            @unique
+  metode              MetodePertukaran
+  pilihanPemohon      MetodePertukaran?
+  pilihanPemilik      MetodePertukaran?
+  lokasiCod           String?
+  tanggalCod          DateTime?
+  waktuCod            String?
+  alamatTujuan        String?
+  ekspedisi           String?
+  nomorResi           String?
+  ongkirDisepakati    Int?
+  buktiPengirimanPath String?
+  exchangeRequest     ExchangeRequest   @relation(fields: [exchangeRequestId], references: [id], onDelete: Cascade)
+}
+
+model ExchangeConfirmation {
+  id                String          @id @default(cuid())
+  exchangeRequestId String
+  userId            String
+  dikonfirmasiPada  DateTime        @default(now())
+  exchangeRequest   ExchangeRequest @relation(fields: [exchangeRequestId], references: [id], onDelete: Cascade)
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([exchangeRequestId, userId])
+}
+
+model Review {
+  id                String          @id @default(cuid())
+  exchangeRequestId String
+  reviewerId        String
+  revieweeId        String
+  rating            Int
+  ulasan            String
+  createdAt         DateTime        @default(now())
+  exchangeRequest   ExchangeRequest @relation(fields: [exchangeRequestId], references: [id], onDelete: Cascade)
+  reviewer          User            @relation("Reviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee          User            @relation("Reviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+
+  @@unique([exchangeRequestId, reviewerId])
+  @@index([revieweeId, createdAt])
+}
+
+model Report {
+  id           String        @id @default(cuid())
+  pelaporId    String
+  targetType   TipeTarget
+  targetId     String
+  alasan       String
+  status       StatusLaporan @default(MENUNGGU)
+  catatanAdmin String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  pelapor      User          @relation("Reporter", fields: [pelaporId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model Notification {
+  id          String          @id @default(cuid())
+  userId      String
+  jenis       JenisNotifikasi
+  isi         String
+  sudahDibaca Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sudahDibaca, createdAt])
+}
+
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  aksi      String
+  target    String
+  createdAt DateTime @default(now())
+  admin     User     @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([adminId, createdAt])
+  @@index([createdAt])
+}
+
+model SessionAction {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String
+  action    Json
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sessionId, createdAt])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt, usedAt])
+}
+
+model RateLimitBucket {
+  id        String   @id
+  hits      Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  itemId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, itemId])
+  @@index([userId, createdAt])
+  @@index([itemId])
+}

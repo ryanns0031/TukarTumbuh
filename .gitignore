@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.turbo/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+public/uploads/*
+!public/uploads/.gitkeep
+storage/
+app/generated/prisma/

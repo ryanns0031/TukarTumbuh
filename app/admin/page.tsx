@@ -1,0 +1,2 @@
+import { AdminDashboard, AdminNav } from "@/components/admin-workspace";
+export default function AdminPage() { return <div className="container section"><div className="page-heading"><span className="eyebrow">Ruang pengelola</span><h1 style={{ fontSize: "clamp(2.5rem,6vw,4.7rem)" }}>Ringkasan platform.</h1><p>Moderasi barang, jaga komunitas, dan catat setiap keputusan.</p></div><AdminNav /><AdminDashboard /></div>; }

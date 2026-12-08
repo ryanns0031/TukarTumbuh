@@ -1,0 +1,2 @@
+import { AdminNav, ModerationQueue } from "@/components/admin-workspace";
+export default function ModerationPage() { return <div className="container section"><div className="page-heading"><span className="eyebrow">Admin · Antrean barang</span><h1 style={{ fontSize: "clamp(2.5rem,6vw,4.7rem)" }}>Moderasi satu per satu.</h1><p>Antrean memakai urutan masuk. Tolak dengan alasan yang membantu pemilik memperbaiki penawaran.</p></div><AdminNav /><ModerationQueue /></div>; }

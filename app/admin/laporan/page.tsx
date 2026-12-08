@@ -1,0 +1,2 @@
+import { AdminNav, AdminReports } from "@/components/admin-workspace";
+export default function AdminReportsPage() { return <div className="container section"><div className="page-heading"><span className="eyebrow">Admin · Keamanan komunitas</span><h1 style={{ fontSize: "clamp(2.5rem,6vw,4.7rem)" }}>Tindak lanjuti laporan.</h1><p>Antrean laporan ditampilkan dari waktu terlama.</p></div><AdminNav /><AdminReports /></div>; }
